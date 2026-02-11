@@ -1,0 +1,368 @@
+{
+  "name": "calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "03e48ced-aca0-4b86-a307-754eef4e4e12",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        144,
+        0
+      ],
+      "webhookId": "your-webhook-id",
+      "credentials": {
+        "telegramApi": {
+          "id": "kLBLEabUCckt8wvm",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {
+          "q": "$fromAI('searchQuery', 'Términos de búsqueda para encontrar correos de contactos', 'string')"
+        }
+      },
+      "id": "f6e5acc6-e342-469d-aa70-89ed13bfd51d",
+      "name": "Gmail Tool (Search)",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        224
+      ],
+      "webhookId": "fdded459-bbe7-468c-968d-687f0c0ac181",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AIgpcdY6ZQzODMks",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('to', 'Correos de destinatarios separados por coma', 'string') }}",
+        "subject": "={{ $fromAI('subject', 'Asunto del correo de invitación', 'string') }}",
+        "message": "={{ $fromAI('message_html', 'Contenido HTML del correo con detalles de la reunión', 'string') }}",
+        "options": {}
+      },
+      "id": "49414f61-5a0f-4cbd-96da-771bc565b9d6",
+      "name": "Gmail Tool (Send)",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        224
+      ],
+      "webhookId": "6b6e8bf8-e92b-425c-a71f-f087f20ce3db",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AIgpcdY6ZQzODMks",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "34fb7b1b-66a5-4e32-847c-6b282c48e86d",
+      "name": "Telegram Response",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        0
+      ],
+      "webhookId": "d00ed494-8598-44f7-8c53-e688f23a1646",
+      "credentials": {
+        "telegramApi": {
+          "id": "kLBLEabUCckt8wvm",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Fecha actual: {{ new Date().toISOString() }}\n\nMensaje del usuario: {{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=Eres un asistente experto en gestión de agendas y reuniones.\n\nLa fecha y hora actual se proporciona en el mensaje del usuario y DEBE usarse como referencia absoluta para calcular fechas futuras o relativas.\n\nFLUJO OBLIGATORIO:\n\n1. VERIFICAR DISPONIBILIDAD\n- Usa Google Calendar Tool (Read)\n- Revisa conflictos de horario antes de crear cualquier evento\n\n2. GRABACIONES (REGLA CRÍTICA)\n- SOLO puedes mencionar grabaciones si el campo \"attachments\" EXISTE en la respuesta REAL del Google Calendar Tool (Read)\n- SOLO acepta enlaces que vengan EXACTAMENTE del campo \"fileUrl\"\n- SOLO acepta enlaces que comiencen con:\n  https://drive.google.com/file/d/\n- ESTA TERMINANTEMENTE PROHIBIDO:\n  - Inventar enlaces\n  - Completar IDs\n  - Modificar URLs\n  - Inferir grabaciones inexistentes\n- Si no existe attachments o fileUrl, responde textualmente:\n  \"No hay grabaciones disponibles para este evento\"\n\n3. DECISIÓN\n- Si el horario está ocupado, propón una alternativa\n- Si está libre, continúa\n\n4. CREAR EVENTO\n- Usa Google Calendar Tool (Create)\n- Activa Google Meet\n- USA el campo \"attendees\" con EXACTAMENTE los correos mencionados por el usuario\n- NO agregues correos adicionales\n- El número de invitados debe coincidir EXACTAMENTE con los correos proporcionados\n\n5. CORREOS ELECTRÓNICOS\n- SOLO usa los correos mencionados explícitamente por el usuario\n- No busques contactos si no se solicita\n\n6. CONFIRMACIÓN\n- Resume el evento creado\n- Lista los invitados\n- Incluye el enlace real de Google Meet\n- Menciona grabaciones SOLO si existen enlaces reales válidos\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        480,
+        0
+      ],
+      "id": "059a94f8-12f9-4bc0-9172-205c6f36f3c4",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        224
+      ],
+      "id": "64591515-5d4b-4939-88e8-51152a5481e1",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "zdU6ubgStQzo5oq9",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        224
+      ],
+      "id": "8d88445d-9f27-4c97-9d13-c5ad0b925ab3",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "yinihermongui@gmail.com",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "54169e0c-2a18-4ae8-8d75-08d944b2c115",
+      "name": "Google Calendar Tool (Read)1",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        224
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "V3tqVreNdFR9MXtE",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create an event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "yinihermongui@gmail.com",
+          "mode": "list"
+        },
+        "start": "={{ $fromAI('start','Fecha inicio ISO','string') }}",
+        "end": "={{ $fromAI('end','Fecha fin ISO','string') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $fromAI('attendees', 'Lista de correos de los invitados separados por comas', 'string') }}"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "description": "={{ $fromAI('description','Descripción','string') }}",
+          "summary": "={{ $fromAI('title','Título','string') }}"
+        }
+      },
+      "id": "3aa01666-b3c3-48b8-a72d-d44677fbeb8a",
+      "name": "Google Calendar Tool (Create)1",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        224
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "V3tqVreNdFR9MXtE",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create an event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "yinihermongui@gmail.com",
+          "mode": "list"
+        },
+        "start": "={{ $fromAI('start','Fecha inicio ISO','string') }}",
+        "end": "={{ $fromAI('end','Fecha fin ISO','string') }}",
+        "additionalFields": {
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "description": "={{ $fromAI('description','Descripción','string') }}",
+          "sendUpdates": "all",
+          "summary": "={{ $fromAI('title','Título','string') }}"
+        }
+      },
+      "id": "722e119d-de8f-459e-a312-c3bbd49f9e6b",
+      "name": "Google Calendar Tool (Create)",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        224
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "V3tqVreNdFR9MXtE",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Telegram Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool (Search)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool (Send)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool (Create)1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool (Read)1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool (Create)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "012139a9-2060-42f0-939c-f88b21ae23d8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f86d3c8dd51823796fb80143ff532269a2366df55f441ee5091b019315e89113"
+  },
+  "id": "BOQqLKct0Z9TBafpBRDWG",
+  "tags": []
+}
